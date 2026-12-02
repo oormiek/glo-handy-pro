@@ -1309,6 +1309,74 @@
   cursor: default;
 }
 
+/* CLICKABLE TRANSACTIONS + PAGINATION */
+.transaction-table tbody tr.clickable-row,
+.transaction-card.clickable-row {
+  cursor: pointer;
+}
+
+.transaction-table tbody tr.clickable-row:hover {
+  background: #f8faff;
+}
+
+.transaction-card.clickable-row:hover {
+  box-shadow: 0 3px 12px rgba(16, 43, 78, 0.12);
+}
+
+.transaction-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.transaction-pagination-info {
+  color: #68778a;
+  font-size: 13px;
+}
+
+.transaction-pagination-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.transaction-pagination-buttons span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #172b45;
+}
+
+.transaction-pagination-buttons button {
+  background: #ffc400;
+  color: #263238;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.transaction-pagination-buttons button:disabled {
+  background: #edf0f4;
+  color: #9aa5b4;
+  cursor: default;
+}
+
+@media (max-width: 650px) {
+  .transaction-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .transaction-pagination-buttons {
+    justify-content: space-between;
+  }
+}
+
 .login-error {
   color: #b5473e;
   font-size: 13px;
@@ -1819,6 +1887,7 @@
       bindFilters_();
 
       allTransactions = [];
+      transactionPage = 1;
       currentEditingTransactionIndex = null;
       calendarCurrentDate = new Date();
       calendarSelectedDate = null;
@@ -1916,6 +1985,8 @@
     /* ---------------- END LOGIN / SESSION ---------------- */
 
     let allTransactions = [];
+    const TRANSACTIONS_PER_PAGE = 50;
+    let transactionPage = 1;
     let currentEditingTransactionIndex = null;
 
 
@@ -2356,11 +2427,20 @@ window.showReports = function() {
         return;
       }
 
-      const tableRows = filtered.map(function(t) {
+      // Show 50 transactions per page.
+      const totalPages = Math.max(1, Math.ceil(filtered.length / TRANSACTIONS_PER_PAGE));
+      transactionPage = Math.min(Math.max(1, transactionPage), totalPages);
+
+      const startIndex = (transactionPage - 1) * TRANSACTIONS_PER_PAGE;
+      const pageItems = filtered.slice(startIndex, startIndex + TRANSACTIONS_PER_PAGE);
+
+      const tableRows = pageItems.map(function(t) {
         const isIncome = t.type === 'Income';
+        const transactionIndex = allTransactions.indexOf(t);
 
         return `
-          <tr>
+          <tr class="clickable-row" title="Click to view or edit"
+              onclick="showTransactionDetails(${transactionIndex})">
             <td>${escapeHTML(t.displayDate || t.date)}</td>
             <td>
               <span class="type-label ${isIncome ? 'income-label' : 'expense-label'}">
@@ -2377,11 +2457,13 @@ window.showReports = function() {
         `;
       }).join('');
 
-      const cards = filtered.map(function(t) {
+      const cards = pageItems.map(function(t) {
         const isIncome = t.type === 'Income';
+        const transactionIndex = allTransactions.indexOf(t);
 
         return `
-          <div class="transaction-card">
+          <div class="transaction-card clickable-row"
+               onclick="showTransactionDetails(${transactionIndex})">
             <div class="transaction-card-top">
               <div>
                 <span class="type-label ${isIncome ? 'income-label' : 'expense-label'}">
@@ -2422,7 +2504,43 @@ window.showReports = function() {
         </div>
 
         <div class="transaction-cards">${cards}</div>
+
+        <div class="transaction-pagination">
+          <div class="transaction-pagination-info">
+            Showing ${startIndex + 1}–${startIndex + pageItems.length}
+            of ${filtered.length} transactions
+          </div>
+
+          <div class="transaction-pagination-buttons">
+            <button type="button"
+                    onclick="changeTransactionPage(-1)"
+                    ${transactionPage <= 1 ? 'disabled' : ''}>
+              ← Previous
+            </button>
+
+            <span>Page ${transactionPage} of ${totalPages}</span>
+
+            <button type="button"
+                    onclick="changeTransactionPage(1)"
+                    ${transactionPage >= totalPages ? 'disabled' : ''}>
+              Next →
+            </button>
+          </div>
+        </div>
       `;
+    }
+
+    window.changeTransactionPage = function(direction) {
+      transactionPage += direction;
+      renderTransactions();
+      document.getElementById('transactionResults')
+        .scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // Changing a filter always starts again from page 1.
+    function onTransactionFilterChange_() {
+      transactionPage = 1;
+      renderTransactions();
     }
 
     function escapeHTML(value) {
@@ -2440,13 +2558,13 @@ window.showReports = function() {
     // Connect the filters to the Transactions page.
     function bindFilters_() {
       document.getElementById('transactionSearch')
-        .addEventListener('input', renderTransactions);
+        .addEventListener('input', onTransactionFilterChange_);
 
       document.getElementById('monthFilter')
-        .addEventListener('change', renderTransactions);
+        .addEventListener('change', onTransactionFilterChange_);
 
       document.getElementById('typeFilter')
-        .addEventListener('change', renderTransactions);
+        .addEventListener('change', onTransactionFilterChange_);
     }
 
     // After the page loads: connect filters, then check the login.
