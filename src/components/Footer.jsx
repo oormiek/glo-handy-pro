@@ -31,6 +31,7 @@ function Footer() {
           <a href="#about">About <span>↗</span></a>
           <a href="#gallery">Gallery <span>↗</span></a>
           <a href="#contact">Contact <span>↗</span></a>
+          <a href="/privacy-policy">Privacy Policy</a>
         </div>
 
         <div className="footer-contact">
