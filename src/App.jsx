@@ -1,4 +1,3 @@
-
 import './App.css';
 import Navbar from './components/Navbar';
 import Services from './components/Services';
@@ -9,10 +8,23 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import Admin from "./components/Admin";
 import Testimonials from './components/Testimonials';
+import PrivacyPolicy from './components/PrivacyPolicy';
 
 function App() {
-  if (window.location.pathname === "/admin") {
+  const path = window.location.pathname;
+
+  if (path === "/admin") {
     return <Admin />;
+  }
+
+  if (path === "/privacy-policy") {
+    return (
+      <>
+        <Navbar />
+        <PrivacyPolicy />
+        <Footer />
+      </>
+    );
   }
 
   return (
